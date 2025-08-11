@@ -1,0 +1,39 @@
+---
+{{- if and .Values.rollout.analysis.enabled .Values.rollout.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ include "base.fullname" . }}-error-rate
+spec:
+  metrics:
+  - name: {{ include "base.fullname" . }}-error-rate
+    interval: {{ .Values.rollout.analysis.interval }}
+    {{- if eq "datadog" .Values.rollout.analysis.type }}
+    failureCondition: result >= {{ .Values.rollout.analysis.errorRate }}
+    {{- else }}
+    failureCondition: result[0] >= {{ .Values.rollout.analysis.errorRate }}
+    {{- end }}
+    failureLimit: {{ .Values.rollout.analysis.failureLimit }}
+    provider:
+      prometheus:
+        address: {{ .Values.prometheusAddress }}
+        query: |
+          {{- tpl (.Values.rollout.analysis.errorRateQuery | toString | trim ) . | nindent 10 }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ include "base.fullname" . }}-latency
+spec:
+  metrics:
+  - name: {{ include "base.fullname" . }}-latency
+    interval: {{ .Values.rollout.analysis.interval }}
+    failureCondition: result[0] >= {{ .Values.rollout.analysis.latency }}
+    failureLimit: {{ .Values.rollout.analysis.failureLimit }}
+    provider:
+      prometheus:
+        address: {{ .Values.prometheusAddress }}
+        query: |
+          {{- tpl (.Values.rollout.analysis.latencyQuery | toString | trim ) . | nindent 10 }}
+{{- end }}
+
